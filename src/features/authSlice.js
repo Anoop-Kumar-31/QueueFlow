@@ -1,16 +1,18 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { loginAPI, registerAPI, fetchUserAPI } from '../services/api';
+import { loginAPI, registerAPI, refreshTokenAPI, logoutAPI } from '../services/api';
 
-export const fetchUser = createAsyncThunk(
-  'auth/fetchUser',
-  async (_, { getState, rejectWithValue }) => {
+/**
+ * On app boot: silently try to get a fresh access token from the httpOnly
+ * refresh cookie. If the cookie is missing or expired this throws and the
+ * user is left unauthenticated (redirect to /login).
+ */
+export const restoreSession = createAsyncThunk(
+  'auth/restoreSession',
+  async (_, { rejectWithValue }) => {
     try {
-      const { token } = getState().auth;
-      if (!token) return rejectWithValue('No token found');
-      const data = await fetchUserAPI(token);
-      return data.data;
-    } catch (error) {
-      return rejectWithValue(error.message);
+      return await refreshTokenAPI(); // { token, user }
+    } catch (err) {
+      return rejectWithValue(err.message);
     }
   }
 );
@@ -20,7 +22,7 @@ export const loginUser = createAsyncThunk(
   async ({ email, password }, { rejectWithValue }) => {
     try {
       const data = await loginAPI(email, password);
-      return data.data;
+      return data.data; // { token, user }
     } catch (error) {
       return rejectWithValue(error.message);
     }
@@ -39,19 +41,32 @@ export const registerUser = createAsyncThunk(
   }
 );
 
+export const logoutUser = createAsyncThunk(
+  'auth/logoutUser',
+  async () => {
+    await logoutAPI(); // clears httpOnly cookie server-side
+  }
+);
+
 const initialState = {
   user: null,
-  token: null,
+  token: null,              // access token — in-memory only, NEVER persisted
   isAuthenticated: false,
   loading: false,
   error: null,
-  onlineUsers: [] // Real-time array of connected user UUIDs
+  onlineUsers: []
 };
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    /** Used by the auto-refresh interceptor in fetchAPI to inject the new token */
+    setTokenAndUser: (state, action) => {
+      state.token = action.payload.token;
+      state.user = action.payload.user;
+      state.isAuthenticated = true;
+    },
     logout: (state) => {
       state.user = null;
       state.token = null;
@@ -71,6 +86,21 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // ── restoreSession (boot-time silent refresh) ──────────────────────────
+      .addCase(restoreSession.pending, (state) => { state.loading = true; })
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        state.loading = false;
+        state.token = action.payload.token;
+        state.user = action.payload.user;
+        state.isAuthenticated = true;
+      })
+      .addCase(restoreSession.rejected, (state) => {
+        state.loading = false;
+        state.isAuthenticated = false;
+        state.token = null;
+        state.user = null;
+      })
+      // ── loginUser ─────────────────────────────────────────────────────────
       .addCase(loginUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -85,28 +115,24 @@ const authSlice = createSlice({
         state.loading = false;
         state.error = action.payload;
       })
+      // ── registerUser ──────────────────────────────────────────────────────
       .addCase(registerUser.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state) => {
-        state.loading = false;
-      })
+      .addCase(registerUser.fulfilled, (state) => { state.loading = false; })
       .addCase(registerUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
-      .addCase(fetchUser.fulfilled, (state, action) => {
-        state.isAuthenticated = true;
-        state.user = action.payload;
-      })
-      .addCase(fetchUser.rejected, (state) => {
-        state.isAuthenticated = false;
+      // ── logoutUser ────────────────────────────────────────────────────────
+      .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.token = null;
+        state.isAuthenticated = false;
       });
   }
 });
 
-export const { logout, clearError, setOnlineUsers, updateUser } = authSlice.actions;
+export const { setTokenAndUser, logout, clearError, setOnlineUsers, updateUser } = authSlice.actions;
 export default authSlice.reducer;

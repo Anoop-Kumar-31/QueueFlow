@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 
 import { useSelector, useDispatch } from 'react-redux';
-import { logout } from '../features/authSlice';
+import { logout, logoutUser } from '../features/authSlice';
 
 import { initSocket, disconnectSocket } from '../services/socket';
 import { socketTaskCreated, socketTaskUpdated, socketTaskDeleted, socketQueueReordered, socketNewStickyNote, socketNoteDeleted } from '../features/tasksSlice';
@@ -129,7 +129,7 @@ const AppLayout = () => {
                       <User size={20} />
                       <div className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-35">Profile</div>
                     </Link>
-                    <div className="flex items-center gap-2 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl p-2 transition-colors cursor-pointer text-red-800 dark:text-red-500" onClick={() => { setProfileDropdownOpen(false); dispatch(logout()); }}>
+                    <div className="flex items-center gap-2 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl p-2 transition-colors cursor-pointer text-red-800 dark:text-red-500" onClick={() => { setProfileDropdownOpen(false); dispatch(logoutUser()); }}>
                       <LogOut size={20} />
                       <div className="text-sm font-semibold truncate max-w-35">Logout</div>
                     </div>

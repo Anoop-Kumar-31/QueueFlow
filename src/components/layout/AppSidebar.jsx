@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { logout } from '../../features/authSlice';
+import { logoutUser } from '../../features/authSlice';
 import {
   LayoutDashboard, CheckSquare, LogOut,
   X, ChevronLeft, ChevronRight, UserCircle
@@ -49,7 +49,7 @@ const AppSidebar = ({ isOpen, onToggle }) => {
 
       <aside
         className={`
-          ${isOpen ? 'translate-x-0 w-[260px]' : '-translate-x-full w-[260px] lg:translate-x-0 lg:w-[69px]'}
+          ${isOpen ? 'translate-x-0 w-65' : '-translate-x-full w-65 lg:translate-x-0 lg:w-17.25'}
           fixed lg:relative z-50 lg:z-auto h-full lg:h-screen
           transition-all duration-300 ease-in-out
           bg-[#111113] text-[#88888e] flex flex-col shrink-0 border-r border-white/5
@@ -59,13 +59,13 @@ const AppSidebar = ({ isOpen, onToggle }) => {
         {/* Mobile close button — floats outside the sidebar edge */}
         <button
           onClick={onToggle}
-          className={`lg:hidden absolute top-0 right-[-60px] bg-[#111113] text-white/60 hover:text-white transition-colors h-15 w-15 flex items-center justify-center ${isOpen ? 'flex' : 'hidden'}`}
+          className={`lg:hidden absolute top-0 -right-15 bg-[#111113] text-white/60 hover:text-white transition-colors h-15 w-15 flex items-center justify-center ${isOpen ? 'flex' : 'hidden'}`}
         >
           <X size={24} />
         </button>
 
         {/* Logo row — fixed height matches header */}
-        <div className="flex items-center h-[64px] px-4 gap-3 overflow-hidden shrink-0">
+        <div className="flex items-center h-16 px-4 gap-3 overflow-hidden shrink-0">
           <img src="/logo.png" alt="logo" className="w-9 h-9 shrink-0" />
           <span className={`text-xl font-bold text-white ${labelClass}`}>QueueFlow</span>
         </div>
@@ -94,7 +94,7 @@ const AppSidebar = ({ isOpen, onToggle }) => {
           <NavLink to="/profile" icon={UserCircle} label="Profile" onClick={handleMobileClose} />
 
           <button
-            onClick={() => dispatch(logout())}
+            onClick={() => dispatch(logoutUser())}
             className="flex items-center gap-3 px-4 py-3 w-full rounded-lg font-medium transition-colors hover:bg-red-500/5 hover:text-red-500/70 text-left"
           >
             <LogOut size={20} className="shrink-0" />

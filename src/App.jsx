@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { fetchUser } from './features/authSlice';
+import { restoreSession } from './features/authSlice';
 
 import Profile from './pages/Profile';
-
 import Loading from './components/Loading';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -28,7 +27,6 @@ const AuthRoute = ({ children }) => {
 
 function App() {
   const dispatch = useDispatch();
-  const { token, user } = useSelector(state => state.auth);
   const [isInitializing, setIsInitializing] = useState(true);
   const [isServerAwake, setIsServerAwake] = useState(false);
 
@@ -37,22 +35,23 @@ function App() {
       // 1. Ping the server health endpoint to wake up Render + Supabase DB
       if (!isServerAwake) {
         try {
-          await fetch(import.meta.env.VITE_API_URL + '/health');
+          const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+          await fetch(`${baseUrl}/health`);
         } catch (e) {
-          console.error("Backend health check failed, but proceeding...", e);
+          console.error('Backend health check failed, but proceeding...', e);
         }
         setIsServerAwake(true);
       }
 
-      // 2. Load user session
-      if (token && !user) {
-        dispatch(fetchUser());
-      }
+      // 2. Silently restore session via httpOnly refresh-token cookie.
+      //    If the cookie is missing/expired, restoreSession.rejected fires and
+      //    isAuthenticated stays false → user sees /login.
+      await dispatch(restoreSession());
       setIsInitializing(false);
     };
 
     initializeAuth();
-  }, [dispatch, token, user, isServerAwake]);
+  }, [dispatch, isServerAwake]);
 
   if (isInitializing || !isServerAwake) {
     return <Loading />;

@@ -3,11 +3,10 @@ import { fetchProjectsAPI, createProjectAPI } from '../services/api';
 
 export const fetchProjects = createAsyncThunk(
   'projects/fetchProjects',
-  async (_, { getState, rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const { token } = getState().auth;
-      const data = await fetchProjectsAPI(token);
-      return data.data; 
+      const data = await fetchProjectsAPI(); // token injected by fetchAPI wrapper
+      return data.data;
     } catch (error) {
       return rejectWithValue(error.message);
     }
@@ -16,10 +15,9 @@ export const fetchProjects = createAsyncThunk(
 
 export const createProject = createAsyncThunk(
   'projects/createProject',
-  async ({ name, description }, { getState, rejectWithValue }) => {
+  async ({ name, description }, { rejectWithValue }) => {
     try {
-      const { token } = getState().auth;
-      const data = await createProjectAPI(name, description, token);
+      const data = await createProjectAPI(name, description);
       return data.data;
     } catch (error) {
       return rejectWithValue(error.message);

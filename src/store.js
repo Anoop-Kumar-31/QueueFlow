@@ -15,7 +15,9 @@ const webStorage = {
 const persistConfig = {
   key: 'root',
   storage: webStorage,
-  whitelist: ['auth'] // Only persist the auth state
+  // auth is intentionally NOT persisted — access token lives in Redux memory only.
+  // Session is restored on boot via the httpOnly refresh-token cookie → /api/auth/refresh.
+  whitelist: [] // nothing sensitive in localStorage
 };
 
 const rootReducer = combineReducers({
